@@ -18,3 +18,9 @@
 - Aggiunta della sezione Meteo a Torino adesso collegata tramite fetch all'API pubblica di Open-Meteo per le coordinate di Torino.
 - Visualizzazione di temperatura, velocità del vento e ora di rilevazione del dato.
 - Inserimento della citazione della fonte con link a Open-Meteo e alla licenza CC BY 4.0, del chiarimento che si tratta del meteo attuale (non delle previsioni per le date del festival) e della gestione degli errori non bloccante per il resto della pagina.
+
+## sessione 2
+1. Integrazione dei dati FOgli Google (programma.html)
+- Inclusione di Papa Parse: Aggiunto lo script da CDN (jsDelivr) nell'head con attributo defer, così è pronto prima che scatti DOMContentLoaded.
+- Funzione caricaCsv(url): Sostituisce il vecchio fetch + .json(). Usa Papa.parse con download: true, header: true (per mappare automaticamente le colonne in oggetti usando la prima riga del foglio) e skipEmptyLines: true (per evitare righe vuote a fine foglio)
+- Gestione stringhe e spazi per evitare mancate corrispondenze dovute a eventuali spazi accidentali inseriti nel foglio di calcolo.
