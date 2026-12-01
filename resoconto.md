@@ -1,5 +1,6 @@
 ## sessione 1
 
+
 1. Creazione della scheda dati (dati/SCHEMA.md)
 - Definizione delle due entità principali (Evento e Sede) a partire dai file eventi.json e sedi.json.
 - Documentazione dettagliata dei campi (nome, tipo, descrizione ed esempio), delle chiavi primarie (id), della relazione uno-a-molti (Evento.sede_id -> Sede.id), delle quantità (6 eventi e 3 sedi), delle modalità di aggiornamento nella repository e del funzionamento della pagina.
