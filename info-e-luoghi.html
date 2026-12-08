@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=BBH+Bogle&family=Cal+Sans&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" defer></script>
 </head>
 
 <body>
@@ -32,47 +33,16 @@
 
     <section class="content-section" aria-labelledby="titolo-sedi">
       <h2 id="titolo-sedi">Scopri le sedi</h2>
+      <p id="stato-sedi" class="reading-text" role="status" aria-live="polite">Caricamento delle sedi in corso...</p>
 
       <!-- Swiper Container -->
-      <div class="swiper galleria-sedi">
-        <div class="swiper-wrapper">
-
-          <div class="swiper-slide">
-            <figure class="slide-sede">
-              <img src="assets/luoghi/sede-centrale.jpg" alt="Sede centrale, Corso Duca degli Abruzzi 24, Torino">
-              <figcaption>
-                <h3>Officina Nord</h3>
-                <p>Sede centrale — Corso Duca degli Abruzzi 24 — Officina Nord nel festival immaginario.</p>
-              </figcaption>
-            </figure>
-          </div>
-
-          <div class="swiper-slide">
-            <figure class="slide-sede">
-              <img src="assets/luoghi/politecnico-valentino.jpg" alt="Facciata del Castello del Valentino">
-              <figcaption>
-                <h3>Spazio Forma</h3>
-                <p>Spazio espositivo dedicato a talk e installazioni sperimentali.</p>
-              </figcaption>
-            </figure>
-          </div>
-
-          <div class="swiper-slide">
-            <figure class="slide-sede">
-              <img src="assets/luoghi/mirafiori.jpg" alt="Cortile e spazi aperti di Mirafiori">
-              <figcaption>
-                <h3>Cortile Comune</h3>
-                <p>Laboratori aperti e workshop collaborativi tra studenti e designer.</p>
-              </figcaption>
-            </figure>
-          </div>
-
-        </div>
+      <div class="swiper galleria-sedi" id="galleria-sedi" hidden>
+        <div class="swiper-wrapper" id="wrapper-galleria-sedi"></div>
 
         <!-- Controlli di navigazione -->
         <button class="swiper-button-prev" type="button" aria-label="Foto precedente"></button>
         <button class="swiper-button-next" type="button" aria-label="Foto successiva"></button>
-        
+
         <div class="swiper-pagination"></div>
       </div>
     </section>
@@ -90,23 +60,8 @@
       </div>
 
       <h3>Indirizzi delle sedi</h3>
-      <ul class="indirizzi-sedi">
-        <li>
-          <strong>Sede centrale</strong>
-          <span>Corso Duca degli Abruzzi 24, Torino</span>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=Corso+Duca+degli+Abruzzi+24,+Torino">Indicazioni per la Sede centrale</a>
-        </li>
-        <li>
-          <strong>Politecnico al Valentino</strong>
-          <span>Viale Mattioli 39, Torino</span>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=Viale+Mattioli+39,+Torino">Indicazioni per il Politecnico al Valentino</a>
-        </li>
-        <li>
-          <strong>Sede di Mirafiori</strong>
-          <span>Corso Luigi Settembrini 178, Torino</span>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=Corso+Luigi+Settembrini+178,+Torino">Indicazioni per la sede di Mirafiori</a>
-        </li>
-      </ul>
+      <p id="stato-schede-sedi" class="reading-text" role="status" aria-live="polite">Caricamento delle schede delle sedi in corso...</p>
+      <ul class="indirizzi-sedi" id="lista-sedi" hidden></ul>
     </section>
 
     <section class="content-section" aria-labelledby="titolo-meteo">
@@ -131,19 +86,196 @@
 
   <script src="https://cdn.jsdelivr.net/npm/swiper@14.4.0/swiper-bundle.min.js"></script>
   <script>
-    const galleria = new Swiper('.galleria-sedi', {
-      slidesPerView: 1,
-      spaceBetween: 24,
-      loop: true,
-      navigation: {
-        prevEl: '.swiper-button-prev',
-        nextEl: '.swiper-button-next',
-      },
-      pagination: {
-        el: '.swiper-pagination',
-        clickable: true,
-      },
-    });
+    const SUPABASE_URL = 'https://nmsbslxvrhkxjtpmfbeh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_i8AbADdqUP0n4Vh8VB-liw_7mEUc2ir';
+
+    function formattaDataBreve(dataIso) {
+      if (!dataIso) return '';
+      const [anno, mese, giorno] = dataIso.split('-').map(Number);
+      const dataObj = new Date(anno, mese - 1, giorno);
+      const formattata = new Intl.DateTimeFormat('it-IT', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long'
+      }).format(dataObj);
+      return formattata.charAt(0).toUpperCase() + formattata.slice(1);
+    }
+
+    function creaSlideSede(sede) {
+      const slide = document.createElement('div');
+      slide.className = 'swiper-slide';
+
+      const figure = document.createElement('figure');
+      figure.className = 'slide-sede';
+
+      const img = document.createElement('img');
+      img.src = sede.immagine;
+      img.alt = sede.immagine_alt || `${sede.luogo || sede.nome}, ${sede.indirizzo || ''}`.trim();
+
+      const figcaption = document.createElement('figcaption');
+
+      const titolo = document.createElement('h3');
+      titolo.textContent = sede.nome;
+
+      const didascalia = document.createElement('p');
+      const luogo = sede.luogo ? sede.luogo.trim() : '';
+      const indirizzo = sede.indirizzo ? sede.indirizzo.trim() : '';
+      didascalia.textContent = [luogo, indirizzo].filter(Boolean).join(' — ');
+
+      figcaption.append(titolo, didascalia);
+      figure.append(img, figcaption);
+      slide.appendChild(figure);
+
+      return slide;
+    }
+
+    function creaSchedaSede(sede, eventiSede) {
+      const li = document.createElement('li');
+
+      const luogoEl = document.createElement('strong');
+      luogoEl.textContent = sede.luogo || sede.nome;
+
+      const nomeFestivalEl = document.createElement('p');
+      nomeFestivalEl.className = 'sede-nome-festival';
+      nomeFestivalEl.textContent = `Nel festival: ${sede.nome}`;
+
+      const indirizzoEl = document.createElement('span');
+      indirizzoEl.textContent = sede.indirizzo || 'Indirizzo da definire';
+
+      li.append(luogoEl, nomeFestivalEl, indirizzoEl);
+
+      if (sede.indirizzo) {
+        const destinazione = encodeURIComponent(sede.indirizzo);
+        const linkIndicazioni = document.createElement('a');
+        linkIndicazioni.href = `https://www.google.com/maps/dir/?api=1&destination=${destinazione}`;
+        linkIndicazioni.target = '_blank';
+        linkIndicazioni.rel = 'noopener noreferrer';
+        linkIndicazioni.textContent = `Indicazioni per ${sede.luogo || sede.nome}`;
+        li.appendChild(linkIndicazioni);
+      }
+
+      const titoloEventi = document.createElement('h4');
+      titoloEventi.textContent = 'Eventi in programma in questa sede';
+      li.appendChild(titoloEventi);
+
+      if (eventiSede.length === 0) {
+        const nessunEvento = document.createElement('p');
+        nessunEvento.textContent = 'Nessun evento in programma in questa sede.';
+        li.appendChild(nessunEvento);
+      } else {
+        const listaEventi = document.createElement('ul');
+        listaEventi.className = 'sede-eventi';
+
+        eventiSede.forEach(evento => {
+          const itemEvento = document.createElement('li');
+          const dettagli = [formattaDataBreve(evento.data), evento.orario, evento.categoria]
+            .filter(Boolean)
+            .join(' · ');
+          itemEvento.textContent = dettagli ? `${evento.titolo} (${dettagli})` : evento.titolo;
+          listaEventi.appendChild(itemEvento);
+        });
+
+        li.appendChild(listaEventi);
+      }
+
+      return li;
+    }
+
+    function avviaSwiper(numeroSlide) {
+      new Swiper('.galleria-sedi', {
+        slidesPerView: 1,
+        spaceBetween: 24,
+        loop: numeroSlide > 1,
+        navigation: {
+          prevEl: '.swiper-button-prev',
+          nextEl: '.swiper-button-next',
+        },
+        pagination: {
+          el: '.swiper-pagination',
+          clickable: true,
+        },
+      });
+    }
+
+    async function caricaSediEdEventi() {
+      const statoSediEl = document.getElementById('stato-sedi');
+      const galleriaEl = document.getElementById('galleria-sedi');
+      const wrapperGalleriaEl = document.getElementById('wrapper-galleria-sedi');
+      const statoSchedeEl = document.getElementById('stato-schede-sedi');
+      const listaSediEl = document.getElementById('lista-sedi');
+
+      try {
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const [rispostaSedi, rispostaEventi] = await Promise.all([
+          db
+            .from('sedi')
+            .select('id, nome, luogo, indirizzo, immagine, immagine_alt')
+            .order('id', { ascending: true }),
+          db
+            .from('eventi')
+            .select('id, titolo, data, orario, categoria, sede_id')
+            .order('data', { ascending: true })
+            .order('orario', { ascending: true })
+        ]);
+
+        if (rispostaSedi.error) {
+          throw rispostaSedi.error;
+        }
+        if (rispostaEventi.error) {
+          throw rispostaEventi.error;
+        }
+
+        const sedi = rispostaSedi.data || [];
+        const eventi = rispostaEventi.data || [];
+
+        if (!Array.isArray(sedi) || sedi.length === 0) {
+          statoSediEl.textContent = 'Al momento non ci sono sedi disponibili.';
+          statoSchedeEl.textContent = 'Al momento non ci sono sedi disponibili.';
+          return;
+        }
+
+        const eventiPerSede = new Map();
+        eventi.forEach(evento => {
+          const idSede = Number(evento.sede_id);
+          if (!Number.isFinite(idSede)) return;
+          if (!eventiPerSede.has(idSede)) {
+            eventiPerSede.set(idSede, []);
+          }
+          eventiPerSede.get(idSede).push(evento);
+        });
+
+        const frammentoSlide = document.createDocumentFragment();
+        const frammentoSchede = document.createDocumentFragment();
+        let slideCreate = 0;
+
+        sedi.forEach(sede => {
+          if (sede.immagine) {
+            frammentoSlide.appendChild(creaSlideSede(sede));
+            slideCreate += 1;
+          }
+
+          const eventiDellaSede = eventiPerSede.get(Number(sede.id)) || [];
+          frammentoSchede.appendChild(creaSchedaSede(sede, eventiDellaSede));
+        });
+
+        if (slideCreate > 0) {
+          wrapperGalleriaEl.appendChild(frammentoSlide);
+          statoSediEl.remove();
+          galleriaEl.hidden = false;
+          avviaSwiper(slideCreate);
+        } else {
+          statoSediEl.textContent = 'Nessuna fotografia disponibile per le sedi.';
+        }
+
+        listaSediEl.appendChild(frammentoSchede);
+        statoSchedeEl.remove();
+        listaSediEl.hidden = false;
+      } catch (errore) {
+        statoSediEl.textContent = 'Impossibile caricare la galleria delle sedi. Riprova più tardi.';
+        statoSchedeEl.textContent = 'Impossibile caricare le informazioni sulle sedi. Riprova più tardi.';
+      }
+    }
 
     async function caricaMeteoTorino() {
       const contenitore = document.getElementById('meteo-contenitore');
@@ -187,7 +319,10 @@
       }
     }
 
-    document.addEventListener('DOMContentLoaded', caricaMeteoTorino);
+    document.addEventListener('DOMContentLoaded', () => {
+      caricaSediEdEventi();
+      caricaMeteoTorino();
+    });
   </script>
 </body>
 </html>
